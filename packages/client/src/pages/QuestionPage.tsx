@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { useQuizStore } from '../store/quiz-store'
 import { submitAnswerReliably } from '../submit-answer'
 import { useRemaining } from '../hooks/useRemaining'
-import { choiceStyle } from '../mcq'
+import { choiceStyle, DENSE_FROM } from '../mcq'
 import { TimePressure } from '../components/TimePressure'
 import { QuestionImage } from '../components/QuestionImage'
 import { OrderingList } from '../components/OrderingList'
@@ -30,6 +30,7 @@ export function QuestionPage() {
   const pendingAnswer = useQuizStore((s) => s.pendingAnswer)
   const [text, setText] = useState('')
   const [order, setOrder] = useState<string[]>(() => [...(question?.choices ?? [])])
+  const dense = (question?.choices?.length ?? 0) >= DENSE_FROM
 
   const remaining = useRemaining(startedAt, question?.timeLimit ?? 0)
   const lowTime = remaining > 0 && remaining <= 5
@@ -98,7 +99,7 @@ export function QuestionPage() {
           <p className="shrink-0 text-center text-gray-400 mb-4">
             👀 Regarde l'écran pour la question
           </p>
-          <div className="flex-1 grid grid-cols-1 gap-3 overflow-y-auto min-h-0">
+          <div className={`flex-1 grid ${dense ? 'grid-cols-2 gap-2' : 'grid-cols-1 gap-3'} overflow-y-auto min-h-0`}>
             {(question.choices ?? []).map((choice, i) => {
               const st = choiceStyle(i)
               return (
@@ -106,10 +107,10 @@ export function QuestionPage() {
                   key={choice}
                   type="button"
                   onClick={() => submit(choice)}
-                  className={`${st.bg} rounded-2xl px-5 py-6 flex items-center gap-4 text-left active:scale-[0.98] transition-transform`}
+                  className={`${st.bg} rounded-2xl ${dense ? 'px-3 py-3 gap-2' : 'px-5 py-6 gap-4'} flex items-center text-left active:scale-[0.98] transition-transform`}
                 >
-                  <span className="text-3xl shrink-0">{st.shape}</span>
-                  <span className="text-xl font-bold">{choice}</span>
+                  <span className={`${dense ? 'text-xl' : 'text-3xl'} shrink-0`}>{st.shape}</span>
+                  <span className={`${dense ? 'text-base' : 'text-xl'} font-bold`}>{choice}</span>
                 </button>
               )
             })}

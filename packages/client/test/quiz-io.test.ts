@@ -13,7 +13,9 @@ describe('parseQuizJson — QCM', () => {
     expect(parseQuizJson(quiz({ ...mcq, correctAnswers: ['paris'] })).error).toMatch(/l'un des "choices"/)
   })
 
-  it('refuse plus de 4 choix (l’éditeur les tronquait)', () => {
-    expect(parseQuizJson(quiz({ ...mcq, choices: ['Paris', 'Lyon', 'Nice', 'Brest', 'Lille'] })).error).toMatch(/2 à 4/)
+  it('accepte jusqu’à 8 choix, refuse au-delà', () => {
+    const villes = ['Paris', 'Lyon', 'Nice', 'Brest', 'Lille', 'Metz', 'Pau', 'Gap']
+    expect(parseQuizJson(quiz({ ...mcq, choices: villes })).error).toBeNull()
+    expect(parseQuizJson(quiz({ ...mcq, choices: [...villes, 'Sète'] })).error).toMatch(/2 à 8/)
   })
 })

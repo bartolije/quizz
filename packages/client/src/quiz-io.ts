@@ -1,5 +1,6 @@
 import type { Quiz, QuestionType } from '@lya-quiz/shared'
 import type { QuizInput, QuestionInput } from './admin-api'
+import { MAX_MCQ_CHOICES } from './mcq'
 
 const TYPES: QuestionType[] = ['mcq', 'free', 'closest', 'ordering']
 
@@ -79,9 +80,8 @@ export function parseQuizJson(text: string): { quiz: QuizInput | null; error: st
     const timeLimit = Number(q.timeLimit) > 0 ? Number(q.timeLimit) : defaultTimeLimit
 
     if (type === 'mcq') {
-      // 4 max : l'éditeur et l'écran joueur n'en gèrent pas plus (l'éditeur tronquait).
-      if (!Array.isArray(q.choices) || q.choices.length < 2 || q.choices.length > 4)
-        return err(`Question ${n} (mcq) : "choices" doit contenir 2 à 4 choix.`)
+      if (!Array.isArray(q.choices) || q.choices.length < 2 || q.choices.length > MAX_MCQ_CHOICES)
+        return err(`Question ${n} (mcq) : "choices" doit contenir 2 à ${MAX_MCQ_CHOICES} choix.`)
       // Comparaison exacte au scoring : une bonne réponse hors des choix = personne ne marque.
       if (!(q.choices as unknown[]).map((c) => String(c)).includes(correctAnswers[0]))
         return err(`Question ${n} (mcq) : "correctAnswers[0]" doit être exactement l'un des "choices".`)

@@ -2,7 +2,7 @@ import { useHostSession } from '../hooks/useHostSession'
 import { useRemaining } from '../hooks/useRemaining'
 import { useHostSound } from '../hooks/useHostSound'
 import { QrCode } from '../components/QrCode'
-import { choiceStyle } from '../mcq'
+import { choiceStyle, DENSE_FROM } from '../mcq'
 import { rankMovement, movementMark } from '../rank-movement'
 import { TimePressure } from '../components/TimePressure'
 import { ConnectionBanner } from '../components/ConnectionBanner'
@@ -243,6 +243,7 @@ export function HostDisplayPage() {
   // ── Question en cours / Révélation ───────────────────────────
   const maxCount = Math.max(1, ...(s.reveal?.distribution.map((d) => d.count) ?? [1]))
   const answered = s.reveal?.answeredCount ?? 0
+  const dense = (q?.choices?.length ?? 0) >= DENSE_FROM
   const correctN = s.reveal?.correctCount ?? 0
   const revealSummary =
     q!.type === 'closest'
@@ -276,7 +277,7 @@ export function HostDisplayPage() {
       </div>
 
       {q!.type === 'mcq' ? (
-        <div className="grid grid-cols-2 gap-5">
+        <div className={`grid ${dense ? 'grid-cols-3 gap-4' : 'grid-cols-2 gap-5'}`}>
           {(q!.choices ?? []).map((choice, i) => {
             const st = choiceStyle(i)
             const isReveal = phase === 'reveal'
@@ -290,7 +291,7 @@ export function HostDisplayPage() {
             return (
               <div
                 key={choice}
-                className={`relative rounded-3xl px-8 py-7 flex items-center gap-5 transition-all ${tileBg} ${
+                className={`relative rounded-3xl ${dense ? 'px-5 py-5 gap-3' : 'px-8 py-7 gap-5'} flex items-center transition-all ${tileBg} ${
                   dimmed ? 'opacity-30' : ''
                 } ${
                   isReveal && isCorrect
@@ -303,11 +304,11 @@ export function HostDisplayPage() {
                     ✓
                   </span>
                 )}
-                <span className="text-5xl">{st.shape}</span>
-                <span className="text-3xl font-bold flex-1">{choice}</span>
+                <span className={dense ? 'text-3xl' : 'text-5xl'}>{st.shape}</span>
+                <span className={`${dense ? 'text-2xl' : 'text-3xl'} font-bold flex-1`}>{choice}</span>
                 {isReveal && (
                   <div className="flex items-center gap-3">
-                    <div className="w-28 h-3 bg-black/30 rounded-full overflow-hidden">
+                    <div className={`${dense ? 'hidden' : 'w-28'} h-3 bg-black/30 rounded-full overflow-hidden`}>
                       <div
                         className="h-full bg-white/80"
                         style={{ width: `${(count / maxCount) * 100}%` }}

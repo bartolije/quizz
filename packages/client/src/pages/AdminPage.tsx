@@ -3,6 +3,7 @@ import type { Quiz, Question, QuestionType, QuestionSection, GameType } from '@l
 import { DIFFICULTY_POINTS } from '@lya-quiz/shared'
 import { QuestionImage } from '../components/QuestionImage'
 import { toExport, downloadJson, slugify, parseQuizJson } from '../quiz-io'
+import { MAX_MCQ_CHOICES } from '../mcq'
 import {
   checkPw,
   setPw,
@@ -58,7 +59,7 @@ const newEQ = (timeLimit: number): EQ => ({
 })
 
 function fromQuestion(q: Question): EQ {
-  const choices = [...(q.choices ?? [])].slice(0, 4)
+  const choices = [...(q.choices ?? [])].slice(0, MAX_MCQ_CHOICES)
   while (choices.length < 4) choices.push('')
   return {
     type: q.type,
@@ -128,7 +129,8 @@ function toInput(d: EditDraft): { input: QuizInput; error: string | null } {
 
     if (q.type === 'mcq') {
       const choices = q.choices.map((c) => c.trim())
-      if (choices.some((c) => !c)) return { input: null as never, error: `Question ${n} : les 4 choix doivent être remplis.` }
+      if (choices.some((c) => !c)) return { input: null as never, error: `Question ${n} : tous les choix doivent être remplis (retire les lignes en trop).` }
+      if (new Set(choices).size !== choices.length) return { input: null as never, error: `Question ${n} : deux choix sont identiques.` }
       questions.push({ type: 'mcq', text: q.text.trim(), choices, correctAnswers: [choices[q.correctIndex] ?? choices[0]!], timeLimit: q.timeLimit, ...media })
     } else if (q.type === 'free') {
       const answers = q.freeAnswers.split('\n').map((s) => s.trim()).filter(Boolean)
@@ -461,9 +463,33 @@ export function AdminPage() {
                         placeholder={`Choix ${ci + 1}`}
                         className={`${input} flex-1`}
                       />
+                      {q.choices.length > 2 && (
+                        <button
+                          type="button"
+                          title="Retirer ce choix"
+                          className="px-2 text-gray-400 hover:text-red-400"
+                          onClick={() =>
+                            patchQ(i, {
+                              choices: q.choices.filter((_, j) => j !== ci),
+                              correctIndex: q.correctIndex === ci ? 0 : q.correctIndex > ci ? q.correctIndex - 1 : q.correctIndex,
+                            })
+                          }
+                        >
+                          ✕
+                        </button>
+                      )}
                     </label>
                   ))}
-                  <p className="text-xs text-gray-500">Coche le rond de la bonne réponse.</p>
+                  {q.choices.length < MAX_MCQ_CHOICES && (
+                    <button
+                      type="button"
+                      className="text-sm text-sky-400 hover:underline"
+                      onClick={() => patchQ(i, { choices: [...q.choices, ''] })}
+                    >
+                      + Ajouter un choix
+                    </button>
+                  )}
+                  <p className="text-xs text-gray-500">Coche le rond de la bonne réponse. {MAX_MCQ_CHOICES} choix maximum.</p>
                 </div>
               )}
 
